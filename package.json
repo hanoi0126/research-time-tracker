@@ -1,0 +1,30 @@
+{
+  "name": "research-time-tracker",
+  "version": "1.0.0",
+  "description": "Serverless API to track research time from WristOff to Notion DB",
+  "main": "api/track.ts",
+  "scripts": {
+    "dev": "vercel dev",
+    "deploy": "vercel --prod"
+  },
+  "keywords": [
+    "notion",
+    "time-tracker",
+    "research",
+    "serverless"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@notionhq/client": "^2.2.15",
+    "@vercel/node": "^3.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0",
+    "vercel": "^33.0.0"
+  },
+  "engines": {
+    "node": ">=20.x"
+  }
+}
