@@ -53,15 +53,23 @@ npm install
 | プロパティ名 | タイプ | 説明 |
 |-------------|--------|------|
 | Session | Title | セッション名 |
-| Week Label | Formula | `formatDate(prop("Start Time"), "YYYY-[W]WW")` |
-| Month Label | Formula | `formatDate(prop("Start Time"), "YYYY-MM")` |
 | Status | Select | `🔄 進行中` / `☕ 休憩中` / `✅ 完了` |
 | Start Time | Date | 研究開始時刻 |
 | End Time | Date | 研究終了時刻 |
 | Total Break (min) | Number | 休憩時間の累積 |
 | Last Event Time | Date | 最後のイベント発生時刻 |
-| Total Duration | Formula | `dateBetween(prop("End Time"), prop("Start Time"), "minutes")` |
-| Net Research Time | Formula | `prop("Total Duration") - prop("Total Break (min)")` |
+| Total Research Hour | Formula | (下記) |
+
+`Total Research Hour` の計算式（Formula）:
+
+```
+if(
+  or(empty(prop("End Time")), empty(prop("Start Time"))),
+  empty(),
+  /* Calculate minutes between start and end, minus break time */
+  (dateBetween(prop("End Time"), prop("Start Time"), "minutes") - prop("Total Break (min)")) / 60
+)
+```
 
 ### 5. Notion DB に Integration を接続
 
@@ -74,9 +82,9 @@ npm install
 データベースの URL から DATABASE_ID を取得:
 
 ```
-https://notion.so/{workspace}/740932eb4ed640c391dccd705d37c170?v=...
-                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-                              これがDATABASE_ID
+https://notion.so/{workspace}/{DATABASE_ID}?v=...
+                              ^^^^^^^^^^^^
+                              ここが DATABASE_ID（32文字の英数字）
 ```
 
 ### 7. 環境変数の設定
@@ -84,8 +92,8 @@ https://notion.so/{workspace}/740932eb4ed640c391dccd705d37c170?v=...
 ローカル開発の場合、`.env` ファイルを作成:
 
 ```bash
-NOTION_TOKEN=secret_xxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-DATABASE_ID=740932eb4ed640c391dccd705d37c170
+NOTION_TOKEN=<your_notion_token>
+DATABASE_ID=<your_database_id>
 ```
 
 ### 8. ローカルでの動作確認
@@ -225,7 +233,3 @@ research-time-tracker/
                      ↓
                   [end] → ✅ 完了
 ```
-
-## ライセンス
-
-MIT

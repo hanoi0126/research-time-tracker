@@ -7,15 +7,14 @@
 - 1レコード = 1研究セッション（研究開始〜研究終了）
 - 各セッションのページ内にイベント履歴を時系列で記録（日時含む）
 - `Last Event Time` を使って休憩時間を段階的に計算
-- 研究終了時に正味研究時間を自動算出
+- 研究終了時に `Total Research Hour` を自動算出（Formula）
 
 **主な機能:**
 - 4種類のイベント記録（研究開始/休憩開始/休憩終了/研究終了）
 - タイムスタンプの自動記録（日時含む、日付跨ぎ対応）
 - 休憩時間の自動累積計算
-- 正味研究時間の自動算出
+- 正味研究時間（時間）の自動算出（Formula）
 - 状態遷移のバリデーション
-- 週・月ごとの集計ラベル自動生成
 
 ---
 
@@ -60,9 +59,9 @@ research-time-tracker/
 
 **DATABASE_ID の取得方法:**
 ```
-https://notion.so/{workspace}/740932eb4ed640c391dccd705d37c170?v=...
-                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-                              これがDATABASE_ID
+https://notion.so/{workspace}/{DATABASE_ID}?v=...
+                              ^^^^^^^^^^^^
+                              ここが DATABASE_ID（32文字の英数字）
 ```
 
 ---
@@ -134,15 +133,23 @@ GET https://your-app.vercel.app/api/track?type=start
 | プロパティ名 | タイプ | 説明 | 設定値・計算式 |
 |-------------|--------|------|---------------|
 | **Session** | Title | セッション名 | 自動生成: `@YYYY年MM月DD日 HH:MM` |
-| **Week Label** | Formula | 週ごとの集計用 | `formatDate(prop("Start Time"), "YYYY-[W]WW")` |
-| **Month Label** | Formula | 月ごとの集計用 | `formatDate(prop("Start Time"), "YYYY-MM")` |
 | **Status** | Select | 現在の状態 | `🔄 進行中` / `☕ 休憩中` / `✅ 完了` |
 | **Start Time** | Date | 研究開始時刻 | ISO 8601形式のタイムスタンプ（時刻含む） |
 | **End Time** | Date | 研究終了時刻 | ISO 8601形式のタイムスタンプ（時刻含む） |
 | **Total Break (min)** | Number | 休憩時間の累積合計（分） | APIで計算して更新 |
 | **Last Event Time** | Date | 最後のイベント発生時刻 | イベントごとに更新 |
-| **Total Duration** | Formula | 開始〜終了の総時間（分） | `dateBetween(prop("End Time"), prop("Start Time"), "minutes")` |
-| **Net Research Time** | Formula | 正味研究時間（分） | `prop("Total Duration") - prop("Total Break (min)")` |
+| **Total Research Hour** | Formula | 正味研究時間（時間） | (下記) |
+
+`Total Research Hour` の計算式（Formula）:
+
+```
+if(
+  or(empty(prop("End Time")), empty(prop("Start Time"))),
+  empty(),
+  /* Calculate minutes between start and end, minus break time */
+  (dateBetween(prop("End Time"), prop("Start Time"), "minutes") - prop("Total Break (min)")) / 60
+)
+```
 
 #### ページコンテンツ構造
 
@@ -182,7 +189,7 @@ GET https://your-app.vercel.app/api/track?type=start
 4. **研究終了** (`end`)
    - `End Time` = 現在時刻
    - `Last Event Time` = 現在時刻
-   - `Total Duration` と `Net Research Time` はFormulaで自動計算
+   - `Total Research Hour` はFormulaで自動計算
 
 **計算例:**
 ```
@@ -192,8 +199,7 @@ GET https://your-app.vercel.app/api/track?type=start
 00:30 休憩開始 → Last Event Time = 00:30
 00:45 休憩終了 → Total Break = 15 + 15 = 30, Last Event Time = 00:45
 02:00 研究終了 → End Time = 02:00
-              → Total Duration = 180分
-              → Net Research Time = 180 - 30 = 150分
+              → Total Research Hour = (180 - 30) / 60 = 2.5時間
 ```
 
 ---
@@ -284,8 +290,7 @@ stateDiagram-v2
    - Status: `✅ 完了`
    - End Time: `2026-01-07T02:00:00+09:00`
    - Last Event Time: `2026-01-07T02:00:00+09:00`
-   - Total Duration: `180` (分) ※Formula自動計算
-   - Net Research Time: `150` (分) ※Formula自動計算
+   - Total Research Hour: `2.5` (時間) ※Formula自動計算
    - ページ内容に追記:
      ```
      • 2026-01-07 02:00:00 🏁 研究終了
